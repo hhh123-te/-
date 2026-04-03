@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>冻土道路智能监测预警平台</title>
+  <style>
+    :root{
+      --bg:#02070d;
+      --bg2:#07111b;
+      --card:#0b1a29;
+      --card2:#10283c;
+      --line:rgba(0,232,255,.16);
+      --line2:rgba(0,232,255,.28);
+      --text:#dff0ff;
+      --muted:#7daec8;
+      --cyan:#00e8ff;
+      --blue:#2f8fff;
+      --green:#00e87a;
+      --yellow:#ffd24d;
+      --red:#ff4d6a;
+      --orange:#ff8c2a;
+      --purple:#a855f7;
+      --shadow:0 0 20px rgba(0,232,255,.08);
+      --r:18px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{
+      width:100%;
+      height:100%;
+      overflow:hidden;
+      font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(0,232,255,.08), transparent 28%),
+        radial-gradient(circle at 80% 30%, rgba(47,143,255,.06), transparent 30%),
+        radial-gradient(circle at 50% 80%, rgba(168,85,247,.05), transparent 30%),
+        linear-gradient(180deg, #02070d 0%, #06101a 100%);
+      color:var(--text);
+    }
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+      background-size:40px 40px;
+      mask-image:linear-gradient(to bottom, rgba(0,0,0,.5), transparent 90%);
+      pointer-events:none;
+    }
+    button,input,select{font:inherit}
+    ::-webkit-scrollbar{width:6px;height:6px}
+    ::-webkit-scrollbar-thumb{background:#28465c;border-radius:10px}
+    .app{width:100%;height:100%;display:flex;flex-direction:column}
+    .topbar{
+      height:72px;
+      flex-shrink:0;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 18px;
+      background:linear-gradient(180deg, rgba(8,20,32,.98), rgba(4,10,16,.96));
+      border-bottom:1px solid var(--line);
+      backdrop-filter:blur(8px);
+      z-index:10;
+      gap:12px;
+    }
+    .brand{display:flex;align-items:center;gap:12px;min-width:0}
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,var(--cyan),var(--blue));
+      box-shadow:0 0 30px rgba(0,232,255,.35);
+      font-size:24px;flex-shrink:0;
+    }
+    .brand-text{display:flex;flex-direction:column;min-width:0}
+    .brand h1{
+      font-size:17px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      background:linear-gradient(90deg,#9ef5ff,#4da8ff,#9ef5ff);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      letter-spacing:1px;
+    }
+    .brand p{font-size:11px;color:var(--muted);margin-top:4px}
+    .top-info{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      background:rgba(0,232,255,.08);
+      border:1px solid rgba(0,232,255,.18);
+      color:#baf7ff;
+      white-space:nowrap;
+    }
+    .badge.green{background:rgba(0,232,122,.08);border-color:rgba(0,232,122,.16);color:#bfffe0}
+    .badge.yellow{background:rgba(255,210,77,.08);border-color:rgba(255,210,77,.16);color:#ffe9a1}
+    .badge.red{background:rgba(255,77,106,.08);border-color:rgba(255,77,106,.16);color:#ffd1d8}
+    .top-actions{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .btn{
+      border:1px solid var(--line);
+      background:rgba(7,18,28,.9);
+      color:var(--text);
+      padding:9px 13px;
+      border-radius:12px;
+      cursor:pointer;
+      transition:.25s;
+      font-size:12px;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      white-space:nowrap;
+    }
+    .btn:hover{border-color:var(--line2);transform:translateY(-1px)}
+    .btn.primary{background:linear-gradient(135deg, rgba(0,232,255,.16), rgba(47,143,255,.16));border-color:rgba(0,232,255,.28)}
+    .btn.green{border-color:rgba(0,232,122,.24); color:#b8ffe0}
+    .btn.red{border-color:rgba(255,77,106,.24); color:#ffd1d8}
+    .btn.yellow{border-color:rgba(255,210,77,.24); color:#ffeaa0}
+    .main{
+      flex:1;
+      display:grid;
+      grid-template-columns:300px 1fr 320px;
+      min-height:0;
+    }
+    .panel{
+      min-height:0;
+      overflow:hidden;
+      background:linear-gradient(180deg, rgba(10,22,34,.94), rgba(5,10,16,.98));
+    }
+    .panel.left{border-right:1px solid var(--line)}
+    .panel.right{border-left:1px solid var(--line)}
+    .scroll{height:100%;overflow:auto;padding:12px}
+    .card{
+      background:linear-gradient(160deg,var(--card),var(--card2));
+      border:1px solid var(--line);
+      border-radius:var(--r);
+      box-shadow:var(--shadow);
+      padding:14px;
+      margin-bottom:12px;
+      position:relative;
+      overflow:hidden;
+    }
+    .card::before{
+      content:"";
+      position:absolute;
+      left:0;top:0;right:0;height:1px;
+      background:linear-gradient(90deg, transparent, rgba(0,232,255,.35), transparent);
+    }
+    .card-title{
+      font-size:13px;
+      font-weight:800;
+      color:#d7f5ff;
+      margin-bottom:12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+    }
+    .sub{font-size:11px;color:var(--muted);font-weight:400}
+    .kpis{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+    }
+    .kpi{
+      padding:12px 10px;
+      border-radius:14px;
+      background:rgba(4,12,22,.78);
+      border:1px solid var(--line);
+      text-align:center;
+      transition:.25s;
+    }
+    .kpi:hover{transform:translateY(-2px);border-color:var(--line2)}
+    .kpi .v{font-size:20px;font-weight:900;margin-bottom:4px;color:var(--cyan)}
+    .kpi .l{font-size:11px;color:var(--muted)}
+    .kpi.red .v{color:var(--red)}
+    .kpi.green .v{color:var(--green)}
+    .kpi.yellow .v{color:var(--yellow)}
+    .kpi.blue .v{color:var(--blue)}
+    .kpi.purple .v{color:var(--purple)}
+    .kpi.orange .v{color:var(--orange)}
+    .list{display:flex;flex-direction:column;gap:8px}
+    .item{
+      padding:10px 12px;
+      border-radius:12px;
+      background:rgba(4,12,22,.82);
+      border:1px solid var(--line);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      cursor:pointer;
+    }
+    .item .title{font-size:12px;font-weight:700;color:#fff}
+    .item .meta{font-size:11px;color:var(--muted);margin-top:3px}
+    .tag{
+      font-size:10px;
+      padding:4px 8px;
+      border-radius:999px;
+      white-space:nowrap;
+      border:1px solid transparent;
+    }
+    .tag.ok{color:var(--green);background:rgba(0,232,122,.08);border-color:rgba(0,232,122,.15)}
+    .tag.warn{color:var(--yellow);background:rgba(255,210,77,.08);border-color:rgba(255,210,77,.15)}
+    .tag.danger{color:var(--red);background:rgba(255,77,106,.08);border-color:rgba(255,77,106,.15)}
+    .mini-list{display:flex;flex-direction:column;gap:8px}
+    .mini{
+      padding:10px 12px;
+      border-radius:12px;
+      background:rgba(4,12,22,.82);
+      border:1px solid var(--line);
+      font-size:12px;
+      line-height:1.6;
+      color:var(--muted);
+    }
+    .mini strong{color:#fff}
+    .center{
+      min-height:0;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+      position:relative;
+    }
+    .hero{
+      padding:12px 12px 8px 12px;
+      display:grid;
+      grid-template-columns:1.2fr .8fr;
+      gap:12px;
+      min-height:0;
+      flex:1;
+    }
+    .visual{
+      min-height:0;
+      border-radius:20px;
+      border:1px solid var(--line);
+      background:
+        radial-gradient(circle at 50% 45%, rgba(0,232,255,.08), transparent 42%),
+        linear-gradient(180deg, rgba(6,14,24,.9), rgba(3,8,14,.98));
+      box-shadow:0 0 30px rgba(0,0,0,.35);
+      position:relative;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+    }
+    .visual-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:12px 14px;
+      border-bottom:1px solid rgba(255,255,255,.05);
+      flex-shrink:0;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .visual-title{font-size:14px;font-weight:800;color:#e9fbff}
+    .visual-tools{display:flex;gap:8px;flex-wrap:wrap}
+    .canvas-box{
+      flex:1;
+      min-height:560px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      overflow:hidden;
+    }
+    #three-container{
+      width:100%;
+      height:100%;
+      min-height:560px;
+    }
+    .overlay-bar{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      padding:10px 14px 14px;
+      border-top:1px solid rgba(255,255,255,.05);
+      flex-shrink:0;
+    }
+    .overlay-chip{
+      padding:7px 10px;
+      border-radius:999px;
+      background:rgba(0,232,255,.08);
+      border:1px solid rgba(0,232,255,.15);
+      color:#baf7ff;
+      font-size:11px;
+      white-space:nowrap;
+    }
+    .summary{
+      display:grid;
+      grid-template-rows:auto auto 260px;
+      gap:12px;
+      min-height:0;
+    }
+    .summary .card{margin-bottom:0}
+    .big-risk{
+      padding:18px;
+      border-radius:18px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,77,106,.14), transparent 28%),
+        linear-gradient(160deg, rgba(20,10,18,.92), rgba(10,18,28,.98));
+      border:1px solid rgba(255,77,106,.18);
+      box-shadow:0 0 22px rgba(255,77,106,.06);
+    }
+    .big-risk .label{font-size:12px;color:var(--muted);margin-bottom:8px}
+    .big-risk .value{font-size:34px;font-weight:900;color:#ff7a8d;letter-spacing:2px;margin-bottom:6px}
+    .big-risk .desc{font-size:12px;color:#ffd8df;line-height:1.8}
+    .timeline{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      position:relative;
+      padding-left:12px;
+    }
+    .timeline::before{
+      content:"";
+      position:absolute;
+      left:4px;top:4px;bottom:4px;
+      width:2px;
+      background:linear-gradient(180deg, rgba(0,232,255,.6), rgba(255,77,106,.6));
+    }
+    .tl-item{
+      position:relative;
+      padding-left:14px;
+    }
+    .tl-item::before{
+      content:"";
+      position:absolute;
+      left:-1px;top:6px;
+      width:10px;height:10px;border-radius:50%;
+      background:var(--cyan);
+      box-shadow:0 0 12px rgba(0,232,255,.4);
+    }
+    .tl-item:nth-child(2)::before{background:var(--yellow)}
+    .tl-item:nth-child(3)::before{background:var(--orange)}
+    .tl-item:nth-child(4)::before{background:var(--red)}
+    .tl-item .t{font-size:12px;color:#fff;margin-bottom:2px;font-weight:700}
+    .tl-item .b{font-size:11px;color:var(--muted);line-height:1.7}
+    .foot{
+      height:34px;
+      flex-shrink:0;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 14px;
+      font-size:11px;
+      color:var(--muted);
+      border-top:1px solid var(--line);
+      background:rgba(3,8,14,.92);
+    }
+    .modal-mask{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:50;
+      padding:16px;
+    }
+    .modal-mask.show{display:flex}
+    .modal{
+      width:min(760px,100%);
+      background:linear-gradient(160deg,rgba(12,28,44,.99),rgba(8,18,30,.99));
+      border:1px solid rgba(0,232,255,.22);
+      border-radius:20px;
+      box-shadow:0 0 50px rgba(0,0,0,.6);
+      padding:18px;
+      max-height:90vh;
+      overflow:auto;
+    }
+    .modal h3{margin-bottom:14px;font-size:16px;color:#e9fbff}
+    .detail-grid{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+    }
+    .detail{
+      padding:10px 12px;
+      border-radius:12px;
+      background:rgba(4,12,22,.82);
+      border:1px solid var(--line);
+      font-size:12px;
+      line-height:1.6;
+    }
+    .detail .k{color:var(--muted);display:block;margin-bottom:4px}
+    .detail .v{color:#fff;font-weight:700}
+    .modal-actions{
+      margin-top:14px;
+      display:flex;
+      justify-content:flex-end;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .select-bar{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+    .point-item{
+      display:flex;
+      align-items:flex-start;
+      gap:8px;
+      padding:10px 12px;
+      border-radius:12px;
+      background:rgba(4,12,22,.82);
+      border:1px solid var(--line);
+      cursor:pointer;
+    }
+    .point-item:hover{border-color:rgba(0,232,255,.25)}
+    .point-item input{
+      margin-top:4px;
+      transform:scale(1.15);
+      cursor:pointer;
+    }
+    .point-item .content{flex:1}
+    @media (max-width:1280px){
+      .main{grid-template-columns:270px 1fr}
+      .panel.right{display:none}
+      .hero{grid-template-columns:1fr}
+    }
+    @media (max-width:860px){
+      body{overflow:auto}
+      .app{overflow:auto}
+      .topbar{
+        height:auto;
+        padding:12px;
+        flex-direction:column;
+        align-items:flex-start;
+      }
+      .top-info{width:100%;justify-content:flex-start}
+      .top-actions{width:100%;justify-content:flex-start}
+      .main{grid-template-columns:1fr;overflow:auto}
+      .panel.left,.panel.right{display:none}
+      .hero{grid-template-columns:1fr;padding:10px}
+      .canvas-box{min-height:320px}
+      #three-container{min-height:320px}
+      .foot{height:auto;padding:10px 12px;flex-direction:column;align-items:flex-start;gap:6px}
+      .detail-grid{grid-template-columns:1fr}
+      .modal{padding:14px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">🏔</div>
+      <div class="brand-text">
+        <h1>冻土道路智能监测预警平台</h1>
+        <p>GitHub Pages 公共网站版</p>
+      </div>
+    </div>
+
+    <div class="top-info">
+      <span class="badge">当前时间：<b id="clock">--:--:--</b></span>
+      <span class="badge green">在线监测：<b id="countTotal">4</b> 个点位</span>
+      <span class="badge yellow">关注区域：<b id="countWarn">1</b> 处</span>
+      <span class="badge red">高风险：<b id="countDanger">1</b> 处</span>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn primary" onclick="setMode('structure')">🧊 三维结构</button>
+      <button class="btn" onclick="setMode('heat')">🌡 热力剖面</button>
+      <button class="btn" onclick="setMode('stress')">📈 应力分布</button>
+      <button class="btn green" onclick="toggleAutoRotate(true)">▶ 自动巡航</button>
+      <button class="btn yellow" onclick="toggleAutoRotate(false)">⏸ 停止巡航</button>
+      <button class="btn yellow" onclick="document.getElementById('dataFile').click()">📤 上传数据</button>
+      <button class="btn red" onclick="deleteCurrentPoint()">🗑 删除当前</button>
+      <button class="btn red" onclick="deleteSelectedPoints()">🗑 批量删除</button>
+      <button class="btn" onclick="resetCamera()">🔄 恢复视角</button>
+      <input type="file" id="dataFile" accept=".json,.csv,.xlsx,.xls" style="display:none;">
+    </div>
+  </div>
+
+  <div class="main">
+    <aside class="panel left">
+      <div class="scroll">
+        <div class="card">
+          <div class="card-title">
+            <span>风险总览</span>
+            <span class="sub">实时指标</span>
+          </div>
+          <div class="kpis">
+            <div class="kpi red"><div class="v" id="kpiRisk">78</div><div class="l">综合风险</div></div>
+            <div class="kpi blue"><div class="v" id="kpiTemp">-6.2℃</div><div class="l">地温</div></div>
+            <div class="kpi yellow"><div class="v" id="kpiSettle">1.42m</div><div class="l">沉降量</div></div>
+            <div class="kpi green"><div class="v" id="kpiCrack">18.5cm</div><div class="l">裂缝宽度</div></div>
+            <div class="kpi purple"><div class="v" id="kpiActive">1.85m</div><div class="l">活动层厚</div></div>
+            <div class="kpi orange"><div class="v" id="kpiIce">62%</div><div class="l">含冰量</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>监测点状态</span>
+            <span class="sub">快速勾选</span>
+          </div>
+          <div class="select-bar">
+            <button class="btn" onclick="toggleSelectAll()">☑ 全选/取消全选</button>
+          </div>
+          <div class="list" id="leftList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">创新点</div>
+          <div class="mini-list">
+            <div class="mini"><strong>① 三维结构建模</strong>：展示冻土层、活动层与道路结构关系。</div>
+            <div class="mini"><strong>② 多源数据融合</strong>：融合地温、沉降、裂缝、含冰量综合评估。</div>
+            <div class="mini"><strong>③ 智能预警决策</strong>：自动生成风险等级与治理建议。</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="center">
+      <div class="hero">
+        <div class="visual">
+          <div class="visual-head">
+            <div class="visual-title">三维冻土道路结构展示区</div>
+            <div class="visual-tools">
+              <span class="badge">可点击点位</span>
+            </div>
+          </div>
+          <div class="canvas-box">
+            <div id="three-container"></div>
+          </div>
+          <div class="overlay-bar">
+            <span class="overlay-chip">地质结构模型</span>
+            <span class="overlay-chip">热力剖面模型</span>
+            <span class="overlay-chip">应力分布模型</span>
+            <span class="overlay-chip">退化演化模型</span>
+          </div>
+        </div>
+
+        <div class="summary">
+          <div class="card big-risk">
+            <div class="label">综合风险判定</div>
+            <div class="value" id="riskText">高风险</div>
+            <div class="desc" id="riskDesc">
+              当前监测数据显示：裂缝扩展明显、活动层厚度增加、局部沉降超阈值。
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">治理建议</div>
+            <div class="timeline">
+              <div class="tl-item"><div class="t">热棒降温</div><div class="b">适用于高温升、活动层增厚区域。</div></div>
+              <div class="tl-item"><div class="t">保温隔热层</div><div class="b">减少热量传导，维持低温环境。</div></div>
+              <div class="tl-item"><div class="t">注浆加固</div><div class="b">针对裂缝与松散区域恢复承载力。</div></div>
+              <div class="tl-item"><div class="t">排水优化</div><div class="b">降低水分入渗，减缓冻融变形。</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">风险趋势图</div>
+            <div id="riskChart" style="width:100%;height:260px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot">
+        <span>项目建议：基于三维可视化与多源数据融合的冻土道路智能监测预警平台</span>
+        <span>GitHub Pages 可直接部署 / 支持上传与交互</span>
+      </div>
+    </section>
+
+    <aside class="panel right">
+      <div class="scroll">
+        <div class="card">
+          <div class="card-title">智能预警</div>
+          <div class="list" id="rightList"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal-mask" id="monitorModal">
+  <div class="modal">
+    <h3>监测点详情</h3>
+    <div class="detail-grid">
+      <div class="detail"><span class="k">监测点编号</span><span class="v" id="mdName">--</span></div>
+      <div class="detail"><span class="k">风险等级</span><span class="v" id="mdStatus">--</span></div>
+      <div class="detail"><span class="k">地温</span><span class="v" id="mdTemp">--</span></div>
+      <div class="detail"><span class="k">沉降量</span><span class="v" id="mdSettle">--</span></div>
+      <div class="detail"><span class="k">裂缝宽度</span><span class="v" id="mdCrack">--</span></div>
+      <div class="detail"><span class="k">活动层厚度</span><span class="v" id="mdActive">--</span></div>
+      <div class="detail"><span class="k">含冰量</span><span class="v" id="mdIce">--</span></div>
+      <div class="detail"><span class="k">建议措施</span><span class="v" id="mdAdvice">--</span></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeMonitorDetail()">关闭</button>
+      <button class="btn primary" onclick="showToast('已定位并高亮该监测点')">定位点位</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+<script>
+  let monitorPointsData = [
+    {id:1,name:"K1+200",position:{x:-6,y:1.6,z:2},status:"正常",temp:-7.2,settlement:0.85,crack:8,active:1.65,ice:68},
+    {id:2,name:"K2+500",position:{x:-2,y:1.7,z:2},status:"关注",temp:-6.4,settlement:1.35,crack:15,active:1.92,ice:58},
+    {id:3,name:"K3+200",position:{x:2,y:1.8,z:2},status:"预警",temp:-5.8,settlement:2.10,crack:28,active:2.18,ice:45},
+    {id:4,name:"K4+100",position:{x:6,y:1.6,z:2},status:"正常",temp:-7.5,settlement:0.72,crack:5,active:1.58,ice:72}
+  ];
+
+  let scene, camera, renderer, controls;
+  let roadGroup, layerGroup, monitorGroup, heatPipeGroup, mountainGroup, snowGroup, settlementGroup, crackGroup, farGroup, atmosphereGroup;
+  let raycaster = new THREE.Raycaster();
+  let mouse = new THREE.Vector2();
+  let autoRotateEnabled = true;
+  let currentModalPointId = null;
+  let currentMode = 'structure';
+  let pickedObject = null;
+  let riskChart = null;
+  let snowEnabled = true;
+  let mountainEnabled = true;
+
+  function initThreeScene(containerId='three-container'){
+    const container = document.getElementById(containerId);
+    if(!container) return;
+    container.innerHTML = '';
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x08111d);
+    scene.fog = new THREE.Fog(0x08111d, 34, 280);
+
+    camera = new THREE.PerspectiveCamera(40, container.clientWidth/container.clientHeight, 0.1, 1200);
+    camera.position.set(24, 7.8, 40);
+
+    renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = true;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.22;
+    controls.maxPolarAngle = Math.PI * 0.40;
+    controls.minPolarAngle = Math.PI * 0.18;
+    controls.minDistance = 16;
+    controls.maxDistance = 130;
+    controls.target.set(2, -0.9, -4);
+    controls.update();
+
+    createSkyBox();
+    addLights();
+    addParticles();
+    createGround();
+    createFarMountains();
+    createAtmosphereHaze();
+    createMountainBackdrop();
+    createGlobalFogPlane();
+    createSettlementSurface();
+    createPermafrostZones();
+    createPermafrostCrossSection();
+    createRoad();
+    createRoadBaseLayer();
+    createBigCracks();
+    createCollapseEdgesAndSnow();
+    createRoadGuardrails();
+    createRoadEmbedBase();
+    createRoadTransitionDetails();
+    createSnowfall();
+    createLayers();
+    createMonitorPoints();
+    createHeatPipes();
+
+    renderer.domElement.addEventListener('click', onMouseClick);
+    window.addEventListener('resize', onWindowResize);
+
+    initRiskChart();
+    renderRiskChart(monitorPointsData);
+    refreshSideLists(monitorPointsData);
+    updateSummaryStats(monitorPointsData);
+
+    animate();
+  }
+
+  function createSkyBox(){
+    const skyGeo = new THREE.SphereGeometry(260, 32, 32);
+    const skyMat = new THREE.MeshBasicMaterial({ color: 0x08111d, side: THREE.BackSide });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+  }
+
+  function createGround(){
+    const groundGeo = new THREE.PlaneGeometry(280,280, 50, 50);
+    const groundMat = new THREE.MeshStandardMaterial({ color:0x09131b, roughness:1, metalness:0 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI/2;
+    ground.position.set(0,-4.8,0);
+    ground.receiveShadow = true;
+    const pos = ground.geometry.attributes.position.array;
+    for(let i=0;i<pos.length;i+=3){
+      const x = pos[i], z = pos[i+2];
+      const dist = Math.sqrt(x*x + z*z);
+      pos[i+1] = Math.sin(x*0.03)*0.16 + Math.cos(z*0.024)*0.1 - dist*0.0011;
+    }
+    ground.geometry.attributes.position.needsUpdate = true;
+    ground.geometry.computeVertexNormals();
+    scene.add(ground);
+  }
+
+  function createFarMountains(){
+    farGroup = new THREE.Group();
+    const rows = [
+      {z:-140, y:-10, scale:1.4, color:0x4d6578, opacity:0.18},
+      {z:-118, y:-8, scale:1.15, color:0x5d7487, opacity:0.24},
+      {z:-96, y:-5, scale:0.95, color:0x6a8192, opacity:0.34}
+    ];
+    rows.forEach(row=>{
+      for(let i=0;i<10;i++){
+        const geo = new THREE.ConeGeometry(10 + Math.random()*10, 24 + Math.random()*14, 6);
+        const mat = new THREE.MeshStandardMaterial({
+          color: row.color, roughness: 1, flatShading: true, transparent: true, opacity: row.opacity
+        });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(-120 + i*26 + Math.random()*6, row.y + Math.random()*3, row.z + Math.random()*12);
+        m.rotation.y = Math.random() * Math.PI;
+        m.scale.set(row.scale, row.scale * (1 + Math.random()*0.45), row.scale);
+        farGroup.add(m);
+      }
+    });
+    scene.add(farGroup);
+  }
+
+  function createAtmosphereHaze(){
+    atmosphereGroup = new THREE.Group();
+    const hazeGeo = new THREE.PlaneGeometry(300, 140);
+    const hazeMat = new THREE.MeshBasicMaterial({ color: 0xa7c8df, transparent: true, opacity: 0.07, depthWrite: false });
+    const haze = new THREE.Mesh(hazeGeo, hazeMat);
+    haze.position.set(0, 12, -82);
+    atmosphereGroup.add(haze);
+    scene.add(atmosphereGroup);
+  }
+
+  function createMountainBackdrop(){
+    mountainGroup = new THREE.Group();
+    const mainMountainGeo = new THREE.ConeGeometry(28, 66, 9, 1);
+    const mainMountainMat = new THREE.MeshStandardMaterial({ color: 0x809caf, roughness: 1, flatShading: true });
+    const mainMountain = new THREE.Mesh(mainMountainGeo, mainMountainMat);
+    mainMountain.position.set(-46, 13, -50);
+    mainMountain.rotation.y = 0.22;
+    mountainGroup.add(mainMountain);
+    const snowTopGeo = new THREE.ConeGeometry(12, 18, 9);
+    const snowTopMat = new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 1, flatShading: true });
+    const snowTop = new THREE.Mesh(snowTopGeo, snowTopMat);
+    snowTop.position.set(-46, 40, -50);
+    snowTop.rotation.y = 0.22;
+    mountainGroup.add(snowTop);
+    scene.add(mountainGroup);
+  }
+
+  function createGlobalFogPlane(){
+    const geo = new THREE.PlaneGeometry(300, 160);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xc0d8e8, transparent: true, opacity: 0.04, depthWrite: false });
+    const fogPlane = new THREE.Mesh(geo, mat);
+    fogPlane.position.set(0, 10, -40);
+    scene.add(fogPlane);
+  }
+
+  function addLights(){
+    scene.add(new THREE.AmbientLight(0xa8c4d9, 0.9));
+    const dir1 = new THREE.DirectionalLight(0xffffff, 1.7);
+    dir1.position.set(35, 58, 18);
+    dir1.castShadow = true;
+    dir1.shadow.mapSize.width = 2048;
+    dir1.shadow.mapSize.height = 2048;
+    scene.add(dir1);
+    const dir2 = new THREE.DirectionalLight(0xcfefff, 0.82);
+    dir2.position.set(-30, 18, -20);
+    scene.add(dir2);
+  }
+
+  function addParticles(){
+    const g = new THREE.BufferGeometry();
+    const positions = [];
+    for(let i=0;i<420;i++) positions.push((Math.random()-0.5)*240,(Math.random()-0.5)*150,(Math.random()-0.5)*240);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+    const m = new THREE.PointsMaterial({color:0x8adfff,size:0.08,transparent:true,opacity:0.38,depthWrite:false});
+    scene.add(new THREE.Points(g,m));
+  }
+
+  function createSettlementSurface(){
+    settlementGroup = new THREE.Group();
+    const geo = new THREE.PlaneGeometry(48, 14, 90, 26);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 1, side: THREE.DoubleSide });
+    const surface = new THREE.Mesh(geo, mat);
+    surface.rotation.x = -Math.PI / 2;
+    surface.position.set(0, 0.5, 0);
+    const pos = surface.geometry.attributes.position.array;
+    for(let i=0;i<pos.length;i+=3){
+      const x = pos[i], z = pos[i+2];
+      const waveA = Math.sin(x * 0.24) * 0.72;
+      const waveB = Math.cos(x * 0.11 + z * 0.18) * 0.46;
+      const waveC = Math.sin(z * 0.27) * 0.32;
+      const centerDip = -Math.exp(-Math.pow(x/12, 2)) * 1.05;
+      const sideRise = Math.abs(x) * 0.018;
+      pos[i+1] = waveA + waveB + waveC + centerDip + sideRise;
+    }
+    surface.geometry.attributes.position.needsUpdate = true;
+    surface.geometry.computeVertexNormals();
+    settlementGroup.add(surface);
+    scene.add(settlementGroup);
+  }
+
+  function deformPermafrostSurface(geometry, dir){
+    const pos = geometry.attributes.position.array;
+    for(let i=0;i<pos.length;i+=3){
+      const x = pos[i], z = pos[i+2];
+      const ridge = Math.sin(x * 0.35) * 0.35;
+      const bump = Math.cos(z * 0.28) * 0.22;
+      const sink = Math.sin((x + z) * 0.16) * 0.18;
+      const distanceFactor = Math.min(1, Math.abs(x) / 20);
+      pos[i+1] = (ridge + bump + sink) * distanceFactor * 0.8 + dir * 0.15;
+    }
+    geometry.attributes.position.needsUpdate = true;
+    geometry.computeVertexNormals();
+  }
+
+  function createPermafrostZones(){
+    const pfGroup = new THREE.Group();
+    const leftGeo = new THREE.PlaneGeometry(40, 18, 60, 20);
+    const leftMat = new THREE.MeshStandardMaterial({ color: 0x4f5e6d, roughness: 1, side: THREE.DoubleSide });
+    const left = new THREE.Mesh(leftGeo, leftMat);
+    left.rotation.x = -Math.PI / 2;
+    left.position.set(-22, 0.1, 0);
+    deformPermafrostSurface(left.geometry, -1);
+    pfGroup.add(left);
+
+    const rightGeo = new THREE.PlaneGeometry(40, 18, 60, 20);
+    const rightMat = new THREE.MeshStandardMaterial({ color: 0x4f5e6d, roughness: 1, side: THREE.DoubleSide });
+    const right = new THREE.Mesh(rightGeo, rightMat);
+    right.rotation.x = -Math.PI / 2;
+    right.position.set(22, 0.1, 0);
+    deformPermafrostSurface(right.geometry, 1);
+    pfGroup.add(right);
+    scene.add(pfGroup);
+  }
+
+  function createPermafrostCrossSection(){
+    const crossGroup = new THREE.Group();
+    const width = 48, depth = 10;
+    const layers = [
+      {y:-0.2, h:1.1, color:0x5f7a4e},
+      {y:-1.2, h:1.1, color:0x8b7658},
+      {y:-2.3, h:1.25, color:0x5e96b9},
+      {y:-3.55, h:1.25, color:0x355d74},
+      {y:-4.8, h:1.4, color:0x3b3036}
+    ];
+    layers.forEach((layer, idx)=>{
+      const geo = new THREE.BoxGeometry(width, layer.h, depth, 20, 1, 3);
+      const mat = new THREE.MeshStandardMaterial({ color: layer.color, roughness: 1 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(0, layer.y, 0);
+      mesh.receiveShadow = true;
+      const pos = mesh.geometry.attributes.position.array;
+      for(let i=0;i<pos.length;i+=3){
+        const x = pos[i], z = pos[i+2];
+        const wave = Math.sin(x * 0.35 + idx) * 0.08 + Math.cos(z * 1.2 + idx) * 0.04;
+        if(pos[i+1] > 0) pos[i+1] += wave; else pos[i+1] -= wave * 0.6;
+      }
+      mesh.geometry.attributes.position.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+      crossGroup.add(mesh);
+    });
+    scene.add(crossGroup);
+  }
+
+  function createRoad(){
+    roadGroup = new THREE.Group();
+    const roadGeo = new THREE.BoxGeometry(38, 1.2, 6.8);
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x5e646c, roughness: 0.98, metalness: 0.02 });
+    const road = new THREE.Mesh(roadGeo, roadMat);
+    road.position.set(0, 1.0, 0);
+    road.castShadow = true;
+    road.receiveShadow = true;
+    roadGroup.add(road);
+    const roadSurfaceGeo = new THREE.BoxGeometry(37.6, 0.08, 6.5);
+    const roadSurfaceMat = new THREE.MeshStandardMaterial({ color: 0x737c86, roughness: 1 });
+    const roadSurface = new THREE.Mesh(roadSurfaceGeo, roadSurfaceMat);
+    roadSurface.position.set(0, 1.62, 0);
+    roadGroup.add(roadSurface);
+    scene.add(roadGroup);
+  }
+
+  function createRoadBaseLayer(){
+    const baseGeo = new THREE.BoxGeometry(40, 3.2, 8.5);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x37424c, roughness: 1 });
+    const base = new THREE.Mesh(baseGeo, baseMat);
+    base.position.set(0, -0.8, 0);
+    base.castShadow = true;
+    base.receiveShadow = true;
+    scene.add(base);
+  }
+
+  function createBigCracks(){
+    crackGroup = new THREE.Group();
+    const crackDefs = [
+      {x:-12, z:0.25, len:12, depth:1.0, wid:0.34, rot:0.08},
+      {x:-2.2, z:0.1, len:16, depth:1.2, wid:0.42, rot:-0.05},
+      {x:8.5, z:-0.06, len:13, depth:0.9, wid:0.30, rot:0.11}
+    ];
+    crackDefs.forEach(c=>{
+      const crackGeo = new THREE.BoxGeometry(c.len, c.depth, c.wid);
+      const crackMat = new THREE.MeshStandardMaterial({
+        color: 0x0d0609, roughness: 1, metalness: 0, emissive: 0x140006, emissiveIntensity: 0.14
+      });
+      const crack = new THREE.Mesh(crackGeo, crackMat);
+      crack.position.set(c.x, 1.55 - c.depth * 0.5, c.z);
+      crack.rotation.z = c.rot;
+      crack.rotation.y = (Math.random() - 0.5) * 0.08;
+      crack.castShadow = true;
+      crack.receiveShadow = true;
+      crackGroup.add(crack);
+
+      for(let i=0;i<22;i++){
+        const size = 0.08 + Math.random()*0.32;
+        const chunkGeo = new THREE.DodecahedronGeometry(size, 0);
+        const chunkMat = new THREE.MeshStandardMaterial({ color: 0x35363a, roughness: 1, flatShading: true });
+        const chunk = new THREE.Mesh(chunkGeo, chunkMat);
+        const side = Math.random() < 0.5 ? -1 : 1;
+        chunk.position.set(c.x - c.len/2 + Math.random()*c.len, 1.15 + Math.random()*1.1, c.z + side * (0.35 + Math.random()*0.85));
+        chunk.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+        chunk.castShadow = true;
+        chunk.receiveShadow = true;
+        crackGroup.add(chunk);
+      }
+      const branchGeo1 = new THREE.BoxGeometry(c.len*0.42, c.depth*0.55, c.wid*0.7);
+      const branch1 = new THREE.Mesh(branchGeo1, crackMat.clone());
+      branch1.position.set(c.x + c.len*0.16, 1.1, c.z + 0.42);
+      branch1.rotation.z = c.rot + 0.28;
+      crackGroup.add(branch1);
+
+      const branchGeo2 = new THREE.BoxGeometry(c.len*0.28, c.depth*0.45, c.wid*0.55);
+      const branch2 = new THREE.Mesh(branchGeo2, crackMat.clone());
+      branch2.position.set(c.x - c.len*0.10, 1.12, c.z - 0.35);
+      branch2.rotation.z = c.rot - 0.22;
+      crackGroup.add(branch2);
+
+      for(let j=0;j<8;j++){
+        const lipGeo = new THREE.BoxGeometry(0.45 + Math.random()*0.8, 0.08 + Math.random()*0.12, 0.22 + Math.random()*0.1);
+        const lipMat = new THREE.MeshStandardMaterial({ color: 0x4b4d52, roughness: 1, flatShading: true });
+        const lip1 = new THREE.Mesh(lipGeo, lipMat);
+        lip1.position.set(c.x - c.len*0.35 + Math.random()*c.len*0.7, 1.92 + Math.random()*0.18, c.z + 0.45 + Math.random()*0.15);
+        lip1.rotation.z = (Math.random()-0.5)*0.5;
+        crackGroup.add(lip1);
+        const lip2 = new THREE.Mesh(lipGeo, lipMat);
+        lip2.position.set(c.x - c.len*0.35 + Math.random()*c.len*0.7, 1.92 + Math.random()*0.18, c.z - 0.45 - Math.random()*0.15);
+        lip2.rotation.z = (Math.random()-0.5)*0.5;
+        crackGroup.add(lip2);
+      }
+    });
+    scene.add(crackGroup);
+  }
+
+  function createCollapseEdgesAndSnow(){
+    const group = new THREE.Group();
+    for(let i=0;i<24;i++){
+      const rockGeo = new THREE.DodecahedronGeometry(0.12 + Math.random()*0.35, 0);
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x42454c, roughness: 1, flatShading: true });
+      const rock = new THREE.Mesh(rockGeo, rockMat);
+      rock.position.set(-18 + Math.random()*36, 0.7 + Math.random()*1.1, -2.5 + Math.random()*5.0);
+      rock.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+      rock.castShadow = true;
+      group.add(rock);
+    }
+    for(let i=0;i<20;i++){
+      const snowGeo = new THREE.SphereGeometry(0.28 + Math.random()*0.85, 8, 8);
+      const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fcff, roughness: 1, transparent: true, opacity: 0.92 });
+      const snow = new THREE.Mesh(snowGeo, snowMat);
+      snow.position.set(-20 + Math.random()*40, 0.5 + Math.random()*1.2, 4.2 + Math.random()*1.4);
+      snow.castShadow = true;
+      group.add(snow);
+    }
+    for(let i=0;i<16;i++){
+      const collapseGeo = new THREE.BoxGeometry(0.4 + Math.random()*1.4, 0.08 + Math.random()*0.18, 0.25 + Math.random()*0.35);
+      const collapseMat = new THREE.MeshStandardMaterial({ color: 0x2d3136, roughness: 1, flatShading: true });
+      const collapse = new THREE.Mesh(collapseGeo, collapseMat);
+      collapse.position.set(-18 + Math.random()*36, 1.25 + Math.random()*0.28, -4.5 + Math.random()*9);
+      collapse.rotation.z = (Math.random()-0.5)*0.7;
+      collapse.castShadow = true;
+      group.add(collapse);
+    }
+    scene.add(group);
+  }
+
+  function createRoadGuardrails(){
+    const guardGroup = new THREE.Group();
+    const railGeo = new THREE.CylinderGeometry(0.06, 0.06, 34, 8);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xc4d7e5, roughness: 0.45, metalness: 0.35 });
+    const leftRail = new THREE.Mesh(railGeo, railMat);
+    leftRail.rotation.z = Math.PI / 2;
+    leftRail.position.set(0, 2.25, 3.95);
+    guardGroup.add(leftRail);
+    const rightRail = new THREE.Mesh(railGeo, railMat);
+    rightRail.rotation.z = Math.PI / 2;
+    rightRail.position.set(0, 2.25, -2.95);
+    guardGroup.add(rightRail);
+    for(let i=0;i<14;i++){
+      const postGeo = new THREE.CylinderGeometry(0.09, 0.09, 1.25, 8);
+      const postMat = new THREE.MeshStandardMaterial({ color: 0xa9bfce, roughness: 0.6, metalness: 0.2 });
+      const post1 = new THREE.Mesh(postGeo, postMat);
+      post1.position.set(-18 + i*2.6, 1.55, 3.95);
+      guardGroup.add(post1);
+      const post2 = new THREE.Mesh(postGeo, postMat);
+      post2.position.set(-18 + i*2.6, 1.55, -2.95);
+      guardGroup.add(post2);
+    }
+    scene.add(guardGroup);
+  }
+
+  function createRoadEmbedBase(){
+    const embedGeo = new THREE.BoxGeometry(38, 2.4, 8.9);
+    const embedMat = new THREE.MeshStandardMaterial({ color: 0x313a43, roughness: 1 });
+    const embed = new THREE.Mesh(embedGeo, embedMat);
+    embed.position.set(0, -1.4, 0);
+    embed.receiveShadow = true;
+    scene.add(embed);
+  }
+
+  function createRoadTransitionDetails(){
+    const group = new THREE.Group();
+    for(let i=0;i<18;i++){
+      const edgeGeo = new THREE.BoxGeometry(0.5 + Math.random()*1.1, 0.08 + Math.random()*0.15, 0.3 + Math.random()*0.2);
+      const edgeMat = new THREE.MeshStandardMaterial({ color: 0x52565c, roughness: 1, flatShading: true });
+      const edge1 = new THREE.Mesh(edgeGeo, edgeMat);
+      edge1.position.set(-16 + i*2.0, 0.95 + Math.random()*0.25, 4.0 + Math.random()*0.18);
+      edge1.rotation.z = (Math.random()-0.5)*0.35;
+      group.add(edge1);
+      const edge2 = new THREE.Mesh(edgeGeo, edgeMat);
+      edge2.position.set(-16 + i*2.0, 0.95 + Math.random()*0.25, -3.3 - Math.random()*0.18);
+      edge2.rotation.z = (Math.random()-0.5)*0.35;
+      group.add(edge2);
+    }
+    for(let i=0;i<12;i++){
+      const bankGeo = new THREE.SphereGeometry(0.55 + Math.random()*1.0, 10, 10);
+      const bankMat = new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 1, transparent: true, opacity: 0.95 });
+      const bank = new THREE.Mesh(bankGeo, bankMat);
+      bank.position.set(-15 + i*2.4, 0.82 + Math.random()*0.4, 4.45 + Math.random()*0.2);
+      group.add(bank);
+      const bank2 = new THREE.Mesh(bankGeo, bankMat);
+      bank2.position.set(-15 + i*2.4, 0.82 + Math.random()*0.4, -3.7 - Math.random()*0.2);
+      group.add(bank2);
+    }
+    scene.add(group);
+  }
+
+  function createSnowfall(){
+    snowGroup = new THREE.Group();
+    const snowGeo = new THREE.BufferGeometry();
+    const pos = [];
+    for(let i=0;i<700;i++) pos.push((Math.random()-0.5)*180, Math.random()*70, (Math.random()-0.5)*180);
+    snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+    const snowMat = new THREE.PointsMaterial({ color:0xffffff, size:0.18, transparent:true, opacity:0.72 });
+    const snow = new THREE.Points(snowGeo, snowMat);
+    snowGroup.add(snow);
+
+    const fineGeo = new THREE.BufferGeometry();
+    const finePos = [];
+    for(let i=0;i<1300;i++) finePos.push((Math.random()-0.5)*200, Math.random()*75, (Math.random()-0.5)*200);
+    fineGeo.setAttribute('position', new THREE.Float32BufferAttribute(finePos,3));
+    const fineMat = new THREE.PointsMaterial({ color:0xeaf7ff, size:0.05, transparent:true, opacity:0.55 });
+    const fineSnow = new THREE.Points(fineGeo, fineMat);
+    snowGroup.add(fineSnow);
+    snowGroup.visible = snowEnabled;
+    scene.add(snowGroup);
+  }
+
+  function createLayers(){
+    layerGroup = new THREE.Group();
+    addLayerBox(0,-0.5,0,40,0.35,8.5,0x5a6e42);
+    addLayerBox(0,-1.0,0,40,0.65,8.5,0x8b7355);
+    addLayerBox(0,-1.7,0,40,0.75,8.5,0x4a8fb8);
+    addLayerBox(0,-2.45,0,40,0.75,8.5,0x2a5a70);
+    addLayerBox(0,-3.3,0,40,0.8,8.5,0x3a3232);
+    addLayerBox(0,-4.2,0,40,0.95,8.5,0x2a2230);
+    scene.add(layerGroup);
+  }
+
+  function addLayerBox(x,y,z,w,h,d,color){
+    const geo = new THREE.BoxGeometry(w,h,d);
+    const mat = new THREE.MeshStandardMaterial({ color, transparent:true, opacity:0.92, roughness:0.95, metalness:0.02 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x,y,z);
+    mesh.receiveShadow = true;
+    layerGroup.add(mesh);
+  }
+
+  function createMonitorPoints(){
+    if(monitorGroup) scene.remove(monitorGroup);
+    monitorGroup = new THREE.Group();
+    monitorPointsData.forEach(pt=>{
+      const color = pt.status === "预警" ? 0xff4d6a : pt.status === "关注" ? 0xffd24d : 0x00e87a;
+      const pos = new THREE.Vector3(pt.position.x, pt.position.y, pt.position.z);
+
+      const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28,24,24),
+        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.1 })
+      );
+      sphere.position.copy(pos);
+      sphere.castShadow = true;
+      sphere.userData = pt;
+      monitorGroup.add(sphere);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.35,0.55,32),
+        new THREE.MeshBasicMaterial({ color, transparent:true, opacity:0.35, side:THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI/2;
+      ring.position.set(pos.x,pos.y-0.38,pos.z);
+      ring.userData = pt;
+      monitorGroup.add(ring);
+
+      const stick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04,0.04,1.2,10),
+        new THREE.MeshStandardMaterial({ color:0xb6dff2, roughness:0.7 })
+      );
+      stick.position.set(pos.x,pos.y-0.9,pos.z);
+      monitorGroup.add(stick);
+
+      createSpriteLabel(pt.name,pos.x,pos.y+0.75,pos.z,color);
+    });
+    scene.add(monitorGroup);
+  }
+
+  function createSpriteLabel(text,x,y,z,color){
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(10,20,30,0.75)';
+    roundRect(ctx,10,18,236,58,16); ctx.fill();
+    const rgb = hexToRgb(color);
+    ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},0.9)`;
+    ctx.lineWidth = 2;
+    roundRect(ctx,10,18,236,58,16); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 26px Microsoft YaHei';
+    ctx.textAlign = 'center';
+    ctx.fillText(text,128,56);
+    const texture = new THREE.CanvasTexture(canvas);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true}));
+    sprite.scale.set(3.4,1.7,1);
+    sprite.position.set(x,y,z);
+    monitorGroup.add(sprite);
+  }
+
+  function createHeatPipes(){
+    heatPipeGroup = new THREE.Group();
+    [-5.5,-1.5,2.5,6.5].forEach(x=>{
+      const pipe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08,0.08,4.3,16),
+        new THREE.MeshStandardMaterial({
+          color:0x00e8ff,
+          emissive:0x00e8ff,
+          emissiveIntensity:0.8,
+          roughness:0.2,
+          metalness:0.2
+        })
+      );
+      pipe.rotation.z = Math.PI/2;
+      pipe.position.set(x,-2.2,0);
+      heatPipeGroup.add(pipe);
+    });
+    scene.add(heatPipeGroup);
+  }
+
+  function onMouseClick(event){
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+
+    const pickables = [];
+    if(roadGroup) pickables.push(...roadGroup.children);
+    if(layerGroup) pickables.push(...layerGroup.children);
+    if(monitorGroup) pickables.push(...monitorGroup.children);
+    if(heatPipeGroup) pickables.push(...heatPipeGroup.children);
+    if(crackGroup) pickables.push(...crackGroup.children);
+
+    const intersects = raycaster.intersectObjects(pickables, true);
+    if(intersects.length > 0){
+      const obj = intersects[0].object;
+      if(pickedObject && pickedObject.material && pickedObject.material.emissive) pickedObject.material.emissiveIntensity = 0.22;
+      pickedObject = obj;
+      if(obj.material && obj.material.emissive) obj.material.emissiveIntensity = 0.85;
+      zoomToObject(obj);
+      const pt = obj.userData || (obj.parent && obj.parent.userData);
+      if(pt && pt.id) openMonitorDetail(pt.id);
+    }
+  }
+
+  function zoomToObject(obj){
+    const box = new THREE.Box3().setFromObject(obj);
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z);
+    const distance = Math.max(maxDim * 4, 10);
+    const newPos = new THREE.Vector3(center.x + distance * 0.65, center.y + distance * 0.5, center.z + distance * 0.8);
+    camera.position.copy(newPos);
+    controls.target.copy(center);
+    controls.update();
+  }
+
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = Date.now() * 0.002;
+    if(controls) controls.autoRotate = autoRotateEnabled;
+
+    if(monitorGroup){
+      monitorGroup.children.forEach((obj,idx)=>{
+        if(obj.type === 'Mesh' && obj.geometry && obj.geometry.type === 'SphereGeometry') obj.position.y += Math.sin(t + idx) * 0.0012;
+        if(obj.type === 'Mesh' && obj.geometry && obj.geometry.type === 'RingGeometry'){
+          obj.material.opacity = 0.25 + Math.abs(Math.sin(t * 1.5)) * 0.18;
+          obj.rotation.z += 0.01;
+        }
+      });
+    }
+
+    if(heatPipeGroup){
+      heatPipeGroup.children.forEach((obj,idx)=>{
+        if(obj.material && obj.material.emissive) obj.material.emissiveIntensity = 0.7 + Math.sin(t + idx)*0.2;
+      });
+    }
+
+    if(snowGroup && snowEnabled){
+      const bigSnow = snowGroup.children[0];
+      const fineSnow = snowGroup.children[1];
+      if(bigSnow){
+        bigSnow.rotation.y += 0.0008;
+        const pos = bigSnow.geometry.attributes.position.array;
+        for(let i=0;i<pos.length;i+=3){
+          pos[i+1] -= 0.045;
+          pos[i] += Math.sin(t + i) * 0.01;
+          if(pos[i+1] < -5) pos[i+1] = 60;
+        }
+        bigSnow.geometry.attributes.position.needsUpdate = true;
+      }
+      if(fineSnow){
+        fineSnow.rotation.y -= 0.0006;
+        const pos2 = fineSnow.geometry.attributes.position.array;
+        for(let i=0;i<pos2.length;i+=3){
+          pos2[i+1] -= 0.02;
+          if(pos2[i+1] < -5) pos2[i+1] = 65;
+        }
+        fineSnow.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    if(snowGroup) snowGroup.visible = snowEnabled;
+    if(mountainGroup) mountainGroup.visible = mountainEnabled;
+    controls.update();
+    renderer.render(scene, camera);
+  }
+
+  function onWindowResize(){
+    const container = renderer.domElement.parentElement;
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    if(riskChart) riskChart.resize();
+  }
+
+  function toggleAutoRotate(enabled){ autoRotateEnabled = enabled; }
+  function resetCamera(){
+    camera.position.set(24, 7.8, 40);
+    controls.target.set(2, -0.9, -4);
+    controls.update();
+  }
+
+  function setMode(mode){
+    currentMode = mode;
+    if(!layerGroup) return;
+    layerGroup.children.forEach((mesh, idx)=>{
+      const base = [0x5a6e42,0x8b7355,0x4a8fb8,0x2a5a70,0x3a3232,0x2a2230];
+      let colors = base;
+      if(mode === 'heat') colors = [0x7d3b22,0xb05a2e,0xd47b2a,0xd95b2a,0x9d3f2f,0x4a2430];
+      if(mode === 'stress') colors = [0x254b8a,0x2f6bb0,0x5b7fff,0x7a5eff,0x4a3fa8,0x30284a];
+      mesh.material.color.setHex(colors[idx] || 0xffffff);
+      mesh.material.opacity = mode === 'heat' ? 0.98 : 0.92;
+    });
+    document.getElementById('riskText').textContent =
+      mode === 'heat' ? '热异常模式' : mode === 'stress' ? '应力集中模式' : '高风险';
+    document.getElementById('riskDesc').textContent =
+      mode === 'heat'
+      ? '当前处于热力剖面模式，重点显示地层热异常与升温风险。'
+      : mode === 'stress'
+      ? '当前处于应力分布模式，重点显示局部应力集中区域。'
+      : '当前监测数据显示：裂缝扩展明显、活动层厚度增加、局部沉降超阈值。';
+    showToast('已切换为：' + (mode === 'heat' ? '热力剖面' : mode === 'stress' ? '应力分布' : '三维结构'));
+  }
+
+  function toggleSnow(){
+    snowEnabled = !snowEnabled;
+    if(snowGroup) snowGroup.visible = snowEnabled;
+    showToast(snowEnabled ? '上传了雪景效果' : '下雪场景已关闭');
+  }
+
+  function toggleMountain(){
+    mountainEnabled = !mountainEnabled;
+    if(mountainGroup) mountainGroup.visible = mountainEnabled;
+    showToast(mountainEnabled ? '雪山已开启' : '雪山已关闭');
+  }
+
+  function getAdvice(p){
+    if(!p) return '--';
+    if(p.status === '预警' || p.crack > 25 || p.active > 2.1 || p.ice < 50) return '建议热棒降温 + 注浆加固 + 限载运行';
+    if(p.status === '关注' || p.crack > 15 || p.active > 1.8) return '建议加强巡检，持续观测冻土变化';
+    return '建议定期巡检，状态稳定';
+  }
+
+  function openMonitorDetail(id, pointsData){
+    currentModalPointId = id;
+    const source = pointsData || monitorPointsData;
+    const p = source.find(x => Number(x.id) === Number(id));
+    if(!p){ alert('未找到该监测点数据'); return; }
+    document.getElementById('mdName').textContent = p.name || '--';
+    document.getElementById('mdStatus').textContent = p.status || '--';
+    document.getElementById('mdTemp').textContent = (p.temp ?? '--') + ' °C';
+    document.getElementById('mdSettle').textContent = (p.settlement ?? '--') + ' m';
+    document.getElementById('mdCrack').textContent = (p.crack ?? '--') + ' cm';
+    document.getElementById('mdActive').textContent = (p.active ?? '--') + ' m';
+    document.getElementById('mdIce').textContent = (p.ice ?? '--') + ' %';
+    document.getElementById('mdAdvice').textContent = getAdvice(p);
+    document.getElementById('monitorModal').classList.add('show');
+    focusOnPoint(id);
+  }
+  function closeMonitorDetail(){ document.getElementById('monitorModal').classList.remove('show'); }
+  document.getElementById('monitorModal').addEventListener('click', function(e){ if(e.target === this) closeMonitorDetail(); });
+
+  function initRiskChart(){ riskChart = echarts.init(document.getElementById('riskChart')); }
+  function renderRiskChart(points){
+    const xData = points.map(p => p.name);
+    const yData = points.map(p => p.status === '预警' ? 85 : p.status === '关注' ? 55 : 25);
+    const option = {
+      backgroundColor: 'transparent',
+      grid: {left: '8%', right: '5%', top: '18%', bottom: '12%'},
+      tooltip: {trigger: 'axis'},
+      xAxis: {type: 'category', data: xData, axisLine: {lineStyle: {color: '#35556d'}}, axisLabel: {color: '#9fc3d6'}},
+      yAxis: {type: 'value', max: 100, axisLine: {lineStyle: {color: '#35556d'}}, splitLine: {lineStyle: {color: 'rgba(255,255,255,.08)'}}, axisLabel: {color: '#9fc3d6'}},
+      series: [{
+        data: yData,
+        type: 'line',
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 10,
+        lineStyle: {width: 3, color: '#00e8ff'},
+        itemStyle: {color: '#00e8ff'},
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0,0,0,1,[
+            {offset:0,color:'rgba(0,232,255,.45)'},
+            {offset:1,color:'rgba(0,232,255,0)'}
+          ])
+        }
+      }]
+    };
+    riskChart.setOption(option);
+  }
+
+  function refreshSideLists(points){
+    const leftList = document.getElementById('leftList');
+    const rightList = document.getElementById('rightList');
+
+    leftList.innerHTML = points.map(p => {
+      const tagClass = p.status === '预警' ? 'danger' : (p.status === '关注' ? 'warn' : 'ok');
+      return `
+        <div class="point-item">
+          <input type="checkbox" class="point-check" value="${p.id}">
+          <div class="content" onclick="focusOnPoint(${p.id}); openMonitorDetail(${p.id})">
+            <div class="title">${p.name}</div>
+            <div class="meta">状态：${p.status} / 地温 ${p.temp}℃</div>
+          </div>
+          <span class="tag ${tagClass}">${p.status}</span>
+        </div>
+      `;
+    }).join('');
+
+    const warnings = points.filter(p => p.status === '预警' || p.crack > 20 || p.active > 2.0 || p.ice < 50);
+    rightList.innerHTML = warnings.length ? warnings.map(p => `
+      <div class="item" onclick="focusOnPoint(${p.id}); openMonitorDetail(${p.id})">
+        <div>
+          <div class="title">${p.name} 风险预警</div>
+          <div class="meta">裂缝 ${p.crack}cm / 含冰量 ${p.ice}%</div>
+        </div>
+        <span class="tag danger">高</span>
+      </div>
+    `).join('') : `<div class="mini">当前暂无高风险预警数据。</div>`;
+
+    document.getElementById('countTotal').textContent = points.length;
+    document.getElementById('countWarn').textContent = points.filter(p => p.status === '关注').length;
+    document.getElementById('countDanger').textContent = points.filter(p => p.status === '预警').length;
+
+    document.getElementById('kpiTemp').textContent = (points[0]?.temp ?? '--') + '℃';
+    document.getElementById('kpiSettle').textContent = (points[0]?.settlement ?? '--') + 'm';
+    document.getElementById('kpiCrack').textContent = (points[0]?.crack ?? '--') + 'cm';
+    document.getElementById('kpiActive').textContent = (points[0]?.active ?? '--') + 'm';
+    document.getElementById('kpiIce').textContent = (points[0]?.ice ?? '--') + '%';
+
+    document.getElementById('riskText').textContent =
+      points.some(p => p.status === '预警') ? '高风险' : points.some(p => p.status === '关注') ? '中风险' : '低风险';
+  }
+
+  function updateSummaryStats(points){
+    document.getElementById('kpiRisk').textContent = points.some(p => p.status === '预警') ? '78' : points.some(p => p.status === '关注') ? '52' : '26';
+    document.getElementById('riskDesc').textContent = points.some(p => p.status === '预警')
+      ? '当前监测数据显示：裂缝扩展明显、活动层厚度增加、局部沉降超阈值。'
+      : points.some(p => p.status === '关注')
+      ? '当前部分点位出现关注状态，请持续关注地温变化和沉降趋势。'
+      : '当前监测点整体稳定，建议按周期持续巡检。';
+  }
+
+  function toggleSelectAll(){
+    const checks = Array.from(document.querySelectorAll('.point-check'));
+    if(checks.length === 0) return;
+    const allChecked = checks.every(c => c.checked);
+    checks.forEach(c => c.checked = !allChecked);
+  }
+
+  document.getElementById('dataFile').addEventListener('change', function(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+    if(ext === 'json') readJSON(file);
+    else if(ext === 'csv') readCSV(file);
+    else if(ext === 'xlsx' || ext === 'xls') readExcel(file);
+    else alert('仅支持 JSON / CSV / Excel 文件');
+    e.target.value = '';
+  });
+
+  function readJSON(file){
+    const reader = new FileReader();
+    reader.onload = function(evt){
+      try{
+        const data = JSON.parse(evt.target.result);
+        const points = normalizeData(Array.isArray(data) ? data : (data.points || []));
+        applyUploadedPoints(points);
+      }catch(err){ alert('JSON 格式错误'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function readCSV(file){
+    const reader = new FileReader();
+    reader.onload = function(evt){
+      try{
+        const text = evt.target.result.trim();
+        const lines = text.split(/\r?\n/).filter(Boolean);
+        const headers = lines[0].split(',').map(h => h.trim());
+        const rows = lines.slice(1).map(line => {
+          const cols = line.split(',').map(c => c.trim());
+          const obj = {};
+          headers.forEach((h,i)=>obj[h]=cols[i]);
+          return obj;
+        });
+        const points = normalizeData(rows);
+        applyUploadedPoints(points);
+      }catch(err){ alert('CSV 解析失败'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function readExcel(file){
+    const reader = new FileReader();
+    reader.onload = function(evt){
+      try{
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheet = workbook.SheetNames[0];
+        const json = XLSX.utils.sheet_to_json(workbook.Sheets[sheet], { defval: '' });
+        const points = normalizeData(json);
+        applyUploadedPoints(points);
+      }catch(err){ alert('Excel 解析失败'); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function normalizeData(arr){
+    return arr.map((item, idx) => {
+      let pos = { x: -6 + idx * 4, y: 1.6, z: 2 };
+      if(item.position && typeof item.position === 'object'){
+        pos = { x:Number(item.position.x ?? pos.x), y:Number(item.position.y ?? pos.y), z:Number(item.position.z ?? pos.z) };
+      }else if(item.position && typeof item.position === 'string'){
+        try{
+          const p = JSON.parse(item.position);
+          pos = { x:Number(p.x ?? pos.x), y:Number(p.y ?? pos.y), z:Number(p.z ?? pos.z) };
+        }catch(e){}
+      }else{
+        pos = { x:Number(item.x ?? item.pos_x ?? pos.x), y:Number(item.y ?? item.pos_y ?? pos.y), z:Number(item.z ?? item.pos_z ?? pos.z) };
+      }
+      return {
+        id: Number(item.id || idx + 1),
+        name: item.name || item.point_code || `P${idx + 1}`,
+        position: pos,
+        status: item.status || '正常',
+        temp: Number(item.temp ?? item.temperature ?? -6.0),
+        settlement: Number(item.settlement ?? item.sub ?? 1.0),
+        crack: Number(item.crack ?? item.crack_width ?? 10),
+        active: Number(item.active ?? item.active_layer ?? 1.8),
+        ice: Number(item.ice ?? item.ice_content ?? 60)
+      };
+    });
+  }
+
+  function applyUploadedPoints(points){
+    if(!points || !points.length){ alert('没有解析到有效监测点数据'); return; }
+    monitorPointsData = points;
+    window.monitorPointsData = points;
+    createMonitorPoints();
+    refreshSideLists(points);
+    updateSummaryStats(points);
+    renderRiskChart(points);
+    showToast(`数据上传成功，已导入 ${points.length} 条监测点数据`);
+  }
+
+  function deleteCurrentPoint(){
+    if(currentModalPointId == null){
+      alert('请先点击选择一个监测点');
+      return;
+    }
+    if(!confirm('确定删除当前监测点吗？')) return;
+    monitorPointsData = monitorPointsData.filter(p => Number(p.id) !== Number(currentModalPointId));
+    window.monitorPointsData = monitorPointsData;
+    createMonitorPoints();
+    refreshSideLists(monitorPointsData);
+    updateSummaryStats(monitorPointsData);
+    renderRiskChart(monitorPointsData);
+    closeMonitorDetail();
+    currentModalPointId = null;
+    showToast('删除成功');
+  }
+
+  function deleteSelectedPoints(){
+    const checks = Array.from(document.querySelectorAll('.point-check:checked'));
+    if(checks.length === 0){
+      alert('请先勾选要删除的监测点');
+      return;
+    }
+    if(!confirm(`确定删除选中的 ${checks.length} 个监测点吗？`)) return;
+    const ids = checks.map(c => Number(c.value));
+    monitorPointsData = monitorPointsData.filter(p => !ids.includes(Number(p.id)));
+    window.monitorPointsData = monitorPointsData;
+    createMonitorPoints();
+    refreshSideLists(monitorPointsData);
+    updateSummaryStats(monitorPointsData);
+    renderRiskChart(monitorPointsData);
+    currentModalPointId = null;
+    closeMonitorDetail();
+    showToast(`已删除 ${ids.length} 个监测点`);
+  }
+
+  function showToast(msg){
+    let el = document.getElementById('toast');
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'toast';
+      el.style.position = 'fixed';
+      el.style.top = '90px';
+      el.style.right = '20px';
+      el.style.zIndex = '999';
+      el.style.background = 'rgba(12,28,44,.96)';
+      el.style.border = '1px solid rgba(0,232,255,.22)';
+      el.style.color = '#dff0ff';
+      el.style.padding = '12px 16px';
+      el.style.borderRadius = '14px';
+      el.style.boxShadow = '0 4px 30px rgba(0,0,0,.45)';
+      el.style.transform = 'translateX(120%)';
+      el.style.transition = '.35s';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    requestAnimationFrame(()=>el.style.transform = 'translateX(0)');
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(()=>el.style.transform = 'translateX(120%)', 2200);
+  }
+
+  function updateClock(){
+    document.getElementById('clock').textContent = new Date().toLocaleTimeString('zh-CN', {hour12:false});
+  }
+  setInterval(updateClock,1000);
+  updateClock();
+
+  function roundRect(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.lineTo(x+w-r,y);
+    ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);
+    ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r);
+    ctx.quadraticCurveTo(x,y,x+r,y);
+    ctx.closePath();
+  }
+
+  function hexToRgb(hex){ return {r:(hex>>16)&255,g:(hex>>8)&255,b:hex&255}; }
+
+  function focusOnPoint(id){
+    const pt = monitorPointsData.find(p => Number(p.id) === Number(id));
+    if(!pt) return;
+    camera.position.set(pt.position.x + 8, pt.position.y + 6, pt.position.z + 10);
+    controls.target.set(pt.position.x, pt.position.y, pt.position.z);
+    controls.update();
+  }
+
+  window.addEventListener('load', function(){
+    initThreeScene('three-container');
+  });
+</script>
+</body>
+</html>
